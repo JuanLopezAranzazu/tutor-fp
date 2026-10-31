@@ -1,5 +1,10 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { MoreHorizontalIcon, PlusIcon, Trash2Icon } from "lucide-react";
+import {
+  MoreHorizontalIcon,
+  PencilIcon,
+  PlusIcon,
+  Trash2Icon,
+} from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import {
@@ -14,17 +19,24 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Table,
@@ -34,53 +46,60 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { api } from "@/lib/api";
 import { keys, useTopics } from "@/lib/queries";
 import type { Topic } from "@/lib/types";
 
-function NewTopicDialog() {
+/** Crea (topic = null) o edita un tema. Se monta solo mientras está abierto. */
+function TopicFormDialog({
+  topic,
+  onClose,
+}: {
+  topic: Topic | null;
+  onClose: () => void;
+}) {
   const qc = useQueryClient();
-  const [open, setOpen] = useState(false);
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
+  const [name, setName] = useState(topic?.name ?? "");
+  const [description, setDescription] = useState(topic?.description ?? "");
   const [error, setError] = useState<string | null>(null);
+  const editing = topic !== null;
 
-  const create = useMutation({
-    mutationFn: () => api.createTopic(name.trim(), description.trim()),
+  const save = useMutation({
+    mutationFn: () =>
+      editing
+        ? api.updateTopic(topic.id, {
+            name: name.trim(),
+            description: description.trim(),
+          })
+        : api.createTopic(name.trim(), description.trim()),
     onSuccess: (t) => {
       qc.invalidateQueries({ queryKey: keys.topics });
-      toast.success(`Tema “${t.name}” creado`);
-      setOpen(false);
-      setName("");
-      setDescription("");
-      setError(null);
+      if (editing) qc.invalidateQueries({ queryKey: keys.documents }); // los documentos muestran el nombre del tema
+      toast.success(
+        editing ? `Tema “${t.name}” actualizado` : `Tema “${t.name}” creado`,
+      );
+      onClose();
     },
     onError: (e) => setError(e.message),
   });
 
+  const unchanged =
+    editing &&
+    name.trim() === topic.name &&
+    description.trim() === (topic.description ?? "");
+
   const submit = (e: FormEvent) => {
     e.preventDefault();
     setError(null);
-    if (name.trim()) create.mutate();
+    if (name.trim() && !unchanged) save.mutate();
   };
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button>
-          <PlusIcon /> Nuevo tema
-        </Button>
-      </DialogTrigger>
+    <Dialog open onOpenChange={(o) => !o && !save.isPending && onClose()}>
       <DialogContent>
         <form onSubmit={submit} className="space-y-4">
           <DialogHeader>
-            <DialogTitle>Nuevo tema</DialogTitle>
+            <DialogTitle>{editing ? "Editar tema" : "Nuevo tema"}</DialogTitle>
             <DialogDescription>
               Los temas agrupan el material y permiten filtrar las respuestas.
             </DialogDescription>
@@ -89,6 +108,7 @@ function NewTopicDialog() {
             <Label htmlFor="topic-name">Nombre</Label>
             <Input
               id="topic-name"
+              autoFocus
               maxLength={120}
               value={name}
               onChange={(e) => setName(e.target.value)}
@@ -117,12 +137,17 @@ function NewTopicDialog() {
             <Button
               type="button"
               variant="outline"
-              onClick={() => setOpen(false)}
+              disabled={save.isPending}
+              onClick={onClose}
             >
               Cancelar
             </Button>
-            <Button type="submit" disabled={!name.trim() || create.isPending}>
-              Crear tema
+            <Button
+              type="submit"
+              disabled={!name.trim() || unchanged || save.isPending}
+            >
+              {save.isPending && <Spinner />}{" "}
+              {editing ? "Guardar cambios" : "Crear tema"}
             </Button>
           </DialogFooter>
         </form>
@@ -135,6 +160,7 @@ export function TopicsTab() {
   const qc = useQueryClient();
   const topics = useTopics();
   const [toDelete, setToDelete] = useState<Topic | null>(null);
+  const [form, setForm] = useState<{ topic: Topic | null } | null>(null);
 
   const remove = useMutation({
     mutationFn: (id: number) => api.deleteTopic(id),
@@ -157,7 +183,9 @@ export function TopicsTab() {
             Un tema solo se puede eliminar cuando no tiene documentos.
           </p>
         </div>
-        <NewTopicDialog />
+        <Button onClick={() => setForm({ topic: null })}>
+          <PlusIcon /> Nuevo tema
+        </Button>
       </div>
       <div className="rounded-lg border">
         <Table>
@@ -170,7 +198,6 @@ export function TopicsTab() {
               </TableHead>
             </TableRow>
           </TableHeader>
-
           <TableBody>
             {topics.isPending &&
               Array.from({ length: 3 }, (_, i) => (
@@ -180,7 +207,6 @@ export function TopicsTab() {
                   </TableCell>
                 </TableRow>
               ))}
-
             {topics.isSuccess && topics.data.length === 0 && (
               <TableRow>
                 <TableCell
@@ -191,7 +217,6 @@ export function TopicsTab() {
                 </TableCell>
               </TableRow>
             )}
-
             {topics.data?.map((t) => (
               <TableRow key={t.id}>
                 <TableCell className="font-medium">{t.name}</TableCell>
@@ -204,20 +229,22 @@ export function TopicsTab() {
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="size-8 text-muted-foreground"
-                        aria-label={`Acciones de ${t.name}`}
+                        className="size-8"
+                        aria-label={`Acciones para ${t.name}`}
                       >
                         <MoreHorizontalIcon className="size-4" />
                       </Button>
                     </DropdownMenuTrigger>
-
-                    <DropdownMenuContent align="end" className="w-40">
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem onSelect={() => setForm({ topic: t })}>
+                        <PencilIcon /> Editar
+                      </DropdownMenuItem>
+                      <DropdownMenuSeparator />
                       <DropdownMenuItem
                         variant="destructive"
                         onSelect={() => setToDelete(t)}
                       >
-                        <Trash2Icon className="size-4" />
-                        Eliminar
+                        <Trash2Icon /> Eliminar
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
@@ -227,6 +254,10 @@ export function TopicsTab() {
           </TableBody>
         </Table>
       </div>
+
+      {form && (
+        <TopicFormDialog topic={form.topic} onClose={() => setForm(null)} />
+      )}
 
       <AlertDialog
         open={!!toDelete}

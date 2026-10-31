@@ -1,7 +1,19 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { MoreHorizontalIcon, FileUpIcon, Trash2Icon } from "lucide-react";
+import {
+  FileUpIcon,
+  MoreHorizontalIcon,
+  PencilIcon,
+  Trash2Icon,
+} from "lucide-react";
 import { useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -34,6 +46,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Spinner } from "@/components/ui/spinner";
 import {
   Table,
   TableBody,
@@ -42,12 +55,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { api } from "@/lib/api";
 import { keys, useDocuments, useTopics } from "@/lib/queries";
 import type { DocumentRow } from "@/lib/types";
@@ -226,10 +233,110 @@ function UploadDialog() {
   );
 }
 
+function EditDocumentDialog({
+  doc,
+  onClose,
+}: {
+  doc: DocumentRow;
+  onClose: () => void;
+}) {
+  const qc = useQueryClient();
+  const topics = useTopics();
+  const [title, setTitle] = useState(doc.title);
+  const [topicId, setTopicId] = useState(String(doc.topic_id));
+
+  const save = useMutation({
+    mutationFn: () => {
+      const patch: { title?: string; topicId?: number } = {};
+      if (title.trim() !== doc.title) patch.title = title.trim();
+      if (Number(topicId) !== doc.topic_id) patch.topicId = Number(topicId);
+      return api.updateDocument(doc.id, patch);
+    },
+    onSuccess: (d) => {
+      qc.invalidateQueries({ queryKey: keys.documents });
+      toast.success(`Documento “${d.title}” actualizado`);
+      onClose();
+    },
+    onError: (e) => toast.error(e.message),
+  });
+
+  const moving = Number(topicId) !== doc.topic_id;
+  const unchanged = title.trim() === doc.title && !moving;
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (title.trim() && !unchanged) save.mutate();
+  };
+
+  return (
+    <Dialog open onOpenChange={(o) => !o && !save.isPending && onClose()}>
+      <DialogContent>
+        <form onSubmit={submit} className="space-y-4">
+          <DialogHeader>
+            <DialogTitle>Editar documento</DialogTitle>
+            <DialogDescription>
+              Cambia el título o el tema. El contenido del archivo no se
+              modifica.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2">
+            <Label htmlFor="edit-doc-title">Título</Label>
+            <Input
+              id="edit-doc-title"
+              autoFocus
+              maxLength={300}
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="edit-doc-topic">Tema</Label>
+            <Select value={topicId} onValueChange={setTopicId}>
+              <SelectTrigger id="edit-doc-topic" className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {topics.data?.map((t) => (
+                  <SelectItem key={t.id} value={String(t.id)}>
+                    {t.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {moving && (
+              <p className="text-sm text-muted-foreground">
+                Sus {doc.chunks} fragmentos pasarán al nuevo tema y el tutor los
+                usará al filtrar por él.
+              </p>
+            )}
+          </div>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={save.isPending}
+              onClick={onClose}
+            >
+              Cancelar
+            </Button>
+            <Button
+              type="submit"
+              disabled={!title.trim() || unchanged || save.isPending}
+            >
+              {save.isPending && <Spinner />} Guardar cambios
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 export function DocumentsTab() {
   const qc = useQueryClient();
   const docs = useDocuments();
   const [toDelete, setToDelete] = useState<DocumentRow | null>(null);
+  const [editing, setEditing] = useState<DocumentRow | null>(null);
 
   const remove = useMutation({
     mutationFn: (id: number) => api.deleteDocument(id),
@@ -267,7 +374,6 @@ export function DocumentsTab() {
               </TableHead>
             </TableRow>
           </TableHeader>
-
           <TableBody>
             {docs.isPending &&
               Array.from({ length: 3 }, (_, i) => (
@@ -277,7 +383,6 @@ export function DocumentsTab() {
                   </TableCell>
                 </TableRow>
               ))}
-
             {docs.isError && (
               <TableRow>
                 <TableCell
@@ -294,7 +399,6 @@ export function DocumentsTab() {
                 </TableCell>
               </TableRow>
             )}
-
             {docs.isSuccess && docs.data.length === 0 && (
               <TableRow>
                 <TableCell
@@ -306,7 +410,6 @@ export function DocumentsTab() {
                 </TableCell>
               </TableRow>
             )}
-
             {docs.data?.map((d) => (
               <TableRow key={d.id}>
                 <TableCell className="font-medium">{d.title}</TableCell>
@@ -322,20 +425,22 @@ export function DocumentsTab() {
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="size-8 text-muted-foreground"
-                        aria-label={`Acciones de ${d.title}`}
+                        className="size-8"
+                        aria-label={`Acciones para ${d.title}`}
                       >
                         <MoreHorizontalIcon className="size-4" />
                       </Button>
                     </DropdownMenuTrigger>
-
-                    <DropdownMenuContent align="end" className="w-40">
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem onSelect={() => setEditing(d)}>
+                        <PencilIcon /> Editar
+                      </DropdownMenuItem>
+                      <DropdownMenuSeparator />
                       <DropdownMenuItem
                         variant="destructive"
                         onSelect={() => setToDelete(d)}
                       >
-                        <Trash2Icon className="size-4" />
-                        Eliminar
+                        <Trash2Icon /> Eliminar
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
@@ -345,6 +450,10 @@ export function DocumentsTab() {
           </TableBody>
         </Table>
       </div>
+
+      {editing && (
+        <EditDocumentDialog doc={editing} onClose={() => setEditing(null)} />
+      )}
 
       <AlertDialog
         open={!!toDelete}

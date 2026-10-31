@@ -138,6 +138,8 @@ export const api = {
   topics: () => request<Topic[]>("/topics"),
   createTopic: (name: string, description?: string) =>
     request<Topic>("/topics", { method: "POST", json: { name, description: description || null } }),
+  updateTopic: (id: number, patch: { name?: string; description?: string }) =>
+    request<Topic>(`/topics/${id}`, { method: "PATCH", json: patch }),
   deleteTopic: (id: number) => request<void>(`/topics/${id}`, { method: "DELETE" }),
 
   sessions: () => request<ChatSession[]>("/sessions"),
@@ -162,6 +164,11 @@ export const api = {
     form.append("topic_id", String(data.topicId))
     return upload<{ id: number; chunks: number }>("/admin/documents", form, onProgress)
   },
+  updateDocument: (id: number, patch: { title?: string; topicId?: number }) =>
+    request<DocumentRow>(`/admin/documents/${id}`, {
+      method: "PATCH",
+      json: { title: patch.title, topic_id: patch.topicId },
+    }),
   deleteDocument: (id: number) => request<void>(`/admin/documents/${id}`, { method: "DELETE" }),
   users: () => request<AdminUser[]>("/admin/users"),
   createUser: (email: string, password: string, role: Role) =>
