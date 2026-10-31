@@ -51,7 +51,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return {
       status,
       user: stored ? (me.data ?? null) : null,
-      role: stored?.role ?? null,
+      role: (me.data?.role ?? stored?.role) ?? null,
       login,
       register,
       logout,

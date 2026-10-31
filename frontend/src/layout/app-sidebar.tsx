@@ -4,11 +4,14 @@ import {
   LogOutIcon,
   MessageSquareIcon,
   MoreHorizontalIcon,
+  PencilIcon,
+  PinIcon,
+  PinOffIcon,
   PlusIcon,
   ShieldIcon,
   Trash2Icon,
 } from "lucide-react";
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { Link, NavLink, useMatch, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { Brand } from "@/components/brand";
@@ -24,6 +27,17 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -62,6 +76,52 @@ export function AppSidebar() {
   const activeId = useMatch("/c/:sessionId")?.params.sessionId;
   const sessions = useSessions();
   const [toDelete, setToDelete] = useState<ChatSession | null>(null);
+  const [toRename, setToRename] = useState<ChatSession | null>(null);
+  const [newTitle, setNewTitle] = useState("");
+
+  const patch = useMutation({
+    mutationFn: ({
+      id,
+      ...p
+    }: {
+      id: number;
+      title?: string;
+      pinned?: boolean;
+    }) => api.updateSession(id, p),
+    // Actualización optimista: la lista responde al instante y se revierte si el servidor falla.
+    onMutate: async ({ id, ...p }) => {
+      await qc.cancelQueries({ queryKey: keys.sessions });
+      const prev = qc.getQueryData<ChatSession[]>(keys.sessions);
+      qc.setQueryData<ChatSession[]>(keys.sessions, (old) =>
+        old?.map((s) => (s.id === id ? { ...s, ...p } : s)),
+      );
+      return { prev };
+    },
+    onError: (e, _v, ctx) => {
+      qc.setQueryData(keys.sessions, ctx?.prev);
+      toast.error(e.message);
+    },
+    onSuccess: (_r, v) => {
+      if (v.pinned !== undefined)
+        toast.success(
+          v.pinned ? "Conversación fijada" : "Conversación desfijada",
+        );
+      if (v.title !== undefined) toast.success("Conversación renombrada");
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: keys.sessions }),
+  });
+
+  const openRename = (s: ChatSession) => {
+    setNewTitle(s.title);
+    setToRename(s);
+  };
+  const submitRename = (e: FormEvent) => {
+    e.preventDefault();
+    const title = newTitle.trim();
+    if (toRename && title && title !== toRename.title)
+      patch.mutate({ id: toRename.id, title });
+    setToRename(null);
+  };
 
   const remove = useMutation({
     mutationFn: (id: number) => api.deleteSession(id),
@@ -76,7 +136,13 @@ export function AppSidebar() {
   });
 
   const closeMobile = () => isMobile && setOpenMobile(false);
-  const groups = groupSessions(sessions.data ?? []);
+  const pinned = (sessions.data ?? []).filter((s) => s.pinned);
+  const groups = [
+    ...(pinned.length
+      ? [{ label: "Fijadas", items: pinned, pinned: true }]
+      : []),
+    ...groupSessions(sessions.data ?? []).map((g) => ({ ...g, pinned: false })),
+  ];
   const initials = (user?.email ?? "?").slice(0, 2).toUpperCase();
 
   return (
@@ -133,7 +199,7 @@ export function AppSidebar() {
             </p>
           )}
 
-          {sessions.isSuccess && groups.length === 0 && (
+          {sessions.isSuccess && (sessions.data?.length ?? 0) === 0 && (
             <p className="px-4 py-3 text-sm text-muted-foreground">
               Aún no tienes conversaciones. Escribe tu primera duda para
               empezar.
@@ -142,7 +208,10 @@ export function AppSidebar() {
 
           {groups.map((g) => (
             <SidebarGroup key={g.label}>
-              <SidebarGroupLabel>{g.label}</SidebarGroupLabel>
+              <SidebarGroupLabel>
+                {g.pinned && <PinIcon className="mr-1.5 size-3" />}
+                {g.label}
+              </SidebarGroupLabel>
               <SidebarGroupContent>
                 <SidebarMenu>
                   {g.items.map((s) => (
@@ -170,6 +239,18 @@ export function AppSidebar() {
                           side={isMobile ? "bottom" : "right"}
                           align={isMobile ? "end" : "start"}
                         >
+                          <DropdownMenuItem
+                            onSelect={() =>
+                              patch.mutate({ id: s.id, pinned: !s.pinned })
+                            }
+                          >
+                            {s.pinned ? <PinOffIcon /> : <PinIcon />}{" "}
+                            {s.pinned ? "Desfijar" : "Fijar"}
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onSelect={() => openRename(s)}>
+                            <PencilIcon /> Renombrar
+                          </DropdownMenuItem>
+                          <DropdownMenuSeparator />
                           <DropdownMenuItem
                             variant="destructive"
                             onSelect={() => setToDelete(s)}
@@ -244,6 +325,42 @@ export function AppSidebar() {
         </SidebarFooter>
         <SidebarRail />
       </Sidebar>
+
+      <Dialog open={!!toRename} onOpenChange={(o) => !o && setToRename(null)}>
+        <DialogContent className="sm:max-w-md">
+          <form onSubmit={submitRename} className="space-y-4">
+            <DialogHeader>
+              <DialogTitle>Renombrar conversación</DialogTitle>
+              <DialogDescription>
+                Elige un nombre que te ayude a encontrarla después.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-2">
+              <Label htmlFor="rename-title">Título</Label>
+              <Input
+                id="rename-title"
+                autoFocus
+                maxLength={120}
+                value={newTitle}
+                onChange={(e) => setNewTitle(e.target.value)}
+                onFocus={(e) => e.currentTarget.select()}
+              />
+            </div>
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setToRename(null)}
+              >
+                Cancelar
+              </Button>
+              <Button type="submit" disabled={!newTitle.trim()}>
+                Guardar
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
 
       <AlertDialog
         open={!!toDelete}

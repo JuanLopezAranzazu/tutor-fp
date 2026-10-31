@@ -22,6 +22,7 @@ export interface Topic {
 export interface ChatSession {
   id: number
   title: string
+  pinned: boolean
   updated_at: string
 }
 
@@ -45,4 +46,10 @@ export interface DocumentRow {
   topic_id: number
   topic_name: string
   chunks: number
+}
+
+export interface AdminUser extends User {
+  active: boolean
+  created_at: string
+  conversations: number
 }

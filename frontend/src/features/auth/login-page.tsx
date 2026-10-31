@@ -60,7 +60,7 @@ export default function LoginPage() {
         <div className="space-y-2">
           <Label htmlFor="password">Contraseña</Label>
 
-          <PasswordInput className="w-full">
+          <PasswordInput className="w-full" invalid={!!error}>
             <PasswordInputGroup>
               <PasswordInputInput
                 id="password"
@@ -70,6 +70,7 @@ export default function LoginPage() {
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
+                aria-describedby={error ? "form-error" : undefined}
               />
 
               <PasswordInputTrigger />

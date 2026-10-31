@@ -165,7 +165,9 @@ export function TopicsTab() {
             <TableRow>
               <TableHead>Nombre</TableHead>
               <TableHead>Descripción</TableHead>
-              <TableHead className="w-20 text-right">Acciones</TableHead>
+              <TableHead className="w-12">
+                <span className="sr-only">Acciones</span>
+              </TableHead>
             </TableRow>
           </TableHeader>
 
@@ -193,12 +195,10 @@ export function TopicsTab() {
             {topics.data?.map((t) => (
               <TableRow key={t.id}>
                 <TableCell className="font-medium">{t.name}</TableCell>
-
                 <TableCell className="max-w-md truncate text-muted-foreground">
                   {t.description || "—"}
                 </TableCell>
-
-                <TableCell className="text-right">
+                <TableCell>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Button

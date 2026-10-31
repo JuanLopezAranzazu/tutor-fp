@@ -12,9 +12,8 @@ import {
 } from "@/components/ui/password-input";
 import { ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { validateEmail, validatePassword } from "@/lib/validation";
 import { AuthShell } from "./auth-shell";
-
-const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 export default function RegisterPage() {
   const { register } = useAuth();
@@ -33,9 +32,10 @@ export default function RegisterPage() {
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     const next: typeof errors = {};
-    if (!EMAIL_RE.test(email.trim())) next.email = "Escribe un correo válido.";
-    if (password.length < 8 || password.length > 64)
-      next.password = "Usa entre 8 y 64 caracteres.";
+    const emailError = validateEmail(email);
+    const passwordError = validatePassword(password);
+    if (emailError) next.email = emailError;
+    if (passwordError) next.password = passwordError;
     setErrors(next);
     if (Object.keys(next).length) return;
 
@@ -57,7 +57,6 @@ export default function RegisterPage() {
       setBusy(false);
     }
   }
-
   return (
     <AuthShell
       title="Crea tu cuenta"
@@ -89,7 +88,7 @@ export default function RegisterPage() {
         <div className="space-y-2">
           <Label htmlFor="password">Contraseña</Label>
 
-          <PasswordInput className="w-full">
+          <PasswordInput className="w-full" invalid={!!errors.password}>
             <PasswordInputGroup>
               <PasswordInputInput
                 id="password"
@@ -99,7 +98,6 @@ export default function RegisterPage() {
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                aria-invalid={!!errors.password}
                 aria-describedby="password-hint"
               />
 

@@ -261,8 +261,10 @@ export function DocumentsTab() {
             <TableRow>
               <TableHead>Título</TableHead>
               <TableHead>Tema</TableHead>
-              <TableHead>Fragmentos</TableHead>
-              <TableHead className="w-20 text-right">Acciones</TableHead>
+              <TableHead className="text-right">Fragmentos</TableHead>
+              <TableHead className="w-12">
+                <span className="sr-only">Acciones</span>
+              </TableHead>
             </TableRow>
           </TableHeader>
 
@@ -307,17 +309,14 @@ export function DocumentsTab() {
 
             {docs.data?.map((d) => (
               <TableRow key={d.id}>
-                <TableCell className="max-w-xs truncate font-medium">
-                  {d.title}
-                </TableCell>
-
+                <TableCell className="font-medium">{d.title}</TableCell>
                 <TableCell>
                   <Badge variant="secondary">{d.topic_name}</Badge>
                 </TableCell>
-
-                <TableCell>{d.chunks}</TableCell>
-
-                <TableCell className="text-right">
+                <TableCell className="text-right tabular-nums">
+                  {d.chunks}
+                </TableCell>
+                <TableCell>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Button

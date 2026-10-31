@@ -13,6 +13,7 @@ export function groupSessions(sessions: ChatSession[], now = new Date()) {
     { label: "Anteriores", items: [] },
   ]
   for (const s of sessions) {
+    if (s.pinned) continue
     const diff = Math.floor((today - startOfDay(new Date(s.updated_at))) / DAY)
     groups[diff <= 0 ? 0 : diff === 1 ? 1 : diff <= 7 ? 2 : 3].items.push(s)
   }

@@ -3,6 +3,7 @@ import type {
   ChatMessage,
   ChatResponse,
   ChatSession,
+  AdminUser,
   DocumentRow,
   Role,
   TokenPair,
@@ -141,6 +142,8 @@ export const api = {
 
   sessions: () => request<ChatSession[]>("/sessions"),
   messages: (sessionId: number) => request<ChatMessage[]>(`/sessions/${sessionId}/messages`),
+  updateSession: (id: number, patch: { title?: string; pinned?: boolean }) =>
+    request<ChatSession>(`/sessions/${id}`, { method: "PATCH", json: patch }),
   deleteSession: (id: number) => request<void>(`/sessions/${id}`, { method: "DELETE" }),
   chat: (message: string, sessionId: number | null, topicId: number | null) =>
     request<ChatResponse>("/chat", {
@@ -160,6 +163,10 @@ export const api = {
     return upload<{ id: number; chunks: number }>("/admin/documents", form, onProgress)
   },
   deleteDocument: (id: number) => request<void>(`/admin/documents/${id}`, { method: "DELETE" }),
+  users: () => request<AdminUser[]>("/admin/users"),
   createUser: (email: string, password: string, role: Role) =>
-    request<User>("/admin/users", { method: "POST", json: { email, password, role } }),
+    request<AdminUser>("/admin/users", { method: "POST", json: { email, password, role } }),
+  updateUser: (id: number, patch: { role?: Role; active?: boolean; password?: string }) =>
+    request<AdminUser>(`/admin/users/${id}`, { method: "PATCH", json: patch }),
+  deleteUser: (id: number) => request<void>(`/admin/users/${id}`, { method: "DELETE" }),
 }
