@@ -4,7 +4,7 @@ import uuid
 import boto3
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from psycopg.errors import UniqueViolation
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from ..bedrock import embed_many, vec_literal
 from ..config import settings
@@ -76,15 +76,61 @@ def upload_document(
     return {"id": doc["id"], "chunks": len(chunks)}
 
 
+DOC_SELECT = """SELECT d.id, d.title, d.topic_id, t.name AS topic_name,
+                      (SELECT count(*) FROM document_chunks c WHERE c.document_id = d.id) AS chunks
+               FROM documents d JOIN topics t ON t.id = d.topic_id"""
+
+
 @router.get("/documents")
 def list_documents(user: dict = admin_only):
     with get_conn() as conn:
-        return conn.execute(
-            """SELECT d.id, d.title, d.topic_id, t.name AS topic_name,
-                      (SELECT count(*) FROM document_chunks c WHERE c.document_id = d.id) AS chunks
-               FROM documents d JOIN topics t ON t.id = d.topic_id
-               ORDER BY d.id DESC"""
-        ).fetchall()
+        return conn.execute(f"{DOC_SELECT} ORDER BY d.id DESC").fetchall()
+
+
+class DocumentPatch(BaseModel):
+    title: str | None = Field(default=None, max_length=300)
+    topic_id: int | None = None
+
+    @field_validator("title")
+    @classmethod
+    def _strip_title(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        v = v.strip()
+        if not v:
+            raise ValueError("El título no puede estar vacío")
+        return v
+
+    @model_validator(mode="after")
+    def _not_empty(self):
+        if self.title is None and self.topic_id is None:
+            raise ValueError("Indica al menos un campo: title o topic_id")
+        return self
+
+
+@router.patch("/documents/{doc_id}")
+def update_document(doc_id: int, body: DocumentPatch, user: dict = admin_only):
+    """Cambia el título y/o el tema. Al mover de tema se actualizan también sus fragmentos,
+    porque la búsqueda vectorial filtra por document_chunks.topic_id."""
+    with get_conn() as conn:
+        if body.topic_id is not None and not conn.execute(
+            "SELECT 1 FROM topics WHERE id = %s", (body.topic_id,)
+        ).fetchone():
+            raise HTTPException(404, "Tema no encontrado")
+        sets, params = [], []
+        if body.title is not None:
+            sets.append("title = %s")
+            params.append(body.title)
+        if body.topic_id is not None:
+            sets.append("topic_id = %s")
+            params.append(body.topic_id)
+        if not conn.execute(
+            f"UPDATE documents SET {', '.join(sets)} WHERE id = %s RETURNING id", (*params, doc_id)
+        ).fetchone():
+            raise HTTPException(404, "Documento no encontrado")
+        if body.topic_id is not None:
+            conn.execute("UPDATE document_chunks SET topic_id = %s WHERE document_id = %s", (body.topic_id, doc_id))
+        return conn.execute(f"{DOC_SELECT} WHERE d.id = %s", (doc_id,)).fetchone()
 
 
 @router.delete("/documents/{doc_id}", status_code=204)
