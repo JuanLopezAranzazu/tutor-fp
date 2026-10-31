@@ -59,11 +59,13 @@ def register(body: RegisterIn):
 def login(body: LoginIn):
     with get_conn() as conn:
         user = conn.execute(
-            "SELECT id, password_hash, role FROM users WHERE email = %s",
+            "SELECT id, password_hash, role, active FROM users WHERE email = %s",
             (body.email.strip().lower(),),
         ).fetchone()
     if not user or not verify_password(body.password, user["password_hash"]):
         raise HTTPException(401, "Correo o contraseña incorrectos")
+    if not user["active"]:
+        raise HTTPException(403, "Tu cuenta está desactivada. Contacta a tu docente.")
     return _token_pair(user["id"], user["role"])
 
 
@@ -74,8 +76,8 @@ def refresh(body: RefreshIn):
     except jwt.PyJWTError:
         raise HTTPException(401, "Refresh token inválido o expirado")
     with get_conn() as conn:
-        user = conn.execute("SELECT id, role FROM users WHERE id = %s", (int(payload["sub"]),)).fetchone()
-    if not user:
+        user = conn.execute("SELECT id, role, active FROM users WHERE id = %s", (int(payload["sub"]),)).fetchone()
+    if not user or not user["active"]:
         raise HTTPException(401, "Usuario no encontrado")
     return _token_pair(user["id"], user["role"])
 

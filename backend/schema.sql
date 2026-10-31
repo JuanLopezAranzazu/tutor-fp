@@ -4,7 +4,9 @@ CREATE TABLE IF NOT EXISTS users (
     id            SERIAL PRIMARY KEY,
     email         TEXT NOT NULL UNIQUE,
     password_hash TEXT NOT NULL,
-    role          TEXT NOT NULL CHECK (role IN ('student', 'admin'))
+    role          TEXT NOT NULL CHECK (role IN ('student', 'admin')),
+    active        BOOLEAN NOT NULL DEFAULT true,
+    created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
 CREATE TABLE IF NOT EXISTS topics (
@@ -28,18 +30,24 @@ CREATE TABLE IF NOT EXISTS document_chunks (
     content     TEXT NOT NULL,
     embedding   vector(512) NOT NULL
 );
+
 CREATE INDEX IF NOT EXISTS document_chunks_embedding_idx
     ON document_chunks USING hnsw (embedding vector_cosine_ops);
-CREATE INDEX IF NOT EXISTS document_chunks_topic_idx ON document_chunks (topic_id);
+
+CREATE INDEX IF NOT EXISTS document_chunks_topic_idx
+    ON document_chunks (topic_id);
 
 CREATE TABLE IF NOT EXISTS chat_sessions (
     id         SERIAL PRIMARY KEY,
     user_id    INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     title      TEXT NOT NULL,
+    pinned     BOOLEAN NOT NULL DEFAULT false,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
-CREATE INDEX IF NOT EXISTS chat_sessions_user_idx ON chat_sessions (user_id, updated_at DESC);
+
+CREATE INDEX IF NOT EXISTS chat_sessions_user_idx
+    ON chat_sessions (user_id, updated_at DESC);
 
 CREATE TABLE IF NOT EXISTS chat_messages (
     id         BIGSERIAL PRIMARY KEY,
@@ -48,4 +56,6 @@ CREATE TABLE IF NOT EXISTS chat_messages (
     content    TEXT NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
-CREATE INDEX IF NOT EXISTS chat_messages_session_idx ON chat_messages (session_id, id);
+
+CREATE INDEX IF NOT EXISTS chat_messages_session_idx
+    ON chat_messages (session_id, id);

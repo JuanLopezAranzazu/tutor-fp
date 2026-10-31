@@ -4,7 +4,7 @@ import uuid
 import boto3
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from psycopg.errors import UniqueViolation
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from ..bedrock import embed_many, vec_literal
 from ..config import settings
@@ -97,10 +97,39 @@ def delete_document(doc_id: int, user: dict = admin_only):
     s3.delete_object(Bucket=settings.docs_bucket, Key=row["s3_key"])
 
 
+EMAIL_PATTERN = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
+ROLE_PATTERN = "^(student|admin)$"
+
+
 class UserIn(BaseModel):
-    email: str
-    password: str = Field(min_length=8)
-    role: str = Field(default="student", pattern="^(student|admin)$")
+    email: str = Field(min_length=3, max_length=254, pattern=EMAIL_PATTERN)
+    password: str = Field(min_length=8, max_length=64)
+    role: str = Field(default="student", pattern=ROLE_PATTERN)
+
+
+class UserPatch(BaseModel):
+    role: str | None = Field(default=None, pattern=ROLE_PATTERN)
+    active: bool | None = None
+    password: str | None = Field(default=None, min_length=8, max_length=64)
+
+    @model_validator(mode="after")
+    def _not_empty(self):
+        if self.role is None and self.active is None and self.password is None:
+            raise ValueError("Indica al menos un campo: role, active o password")
+        return self
+
+
+USER_COLUMNS = "id, email, role, active, created_at"
+
+
+@router.get("/users")
+def list_users(user: dict = admin_only):
+    with get_conn() as conn:
+        return conn.execute(
+            f"""SELECT {USER_COLUMNS},
+                       (SELECT count(*) FROM chat_sessions s WHERE s.user_id = users.id) AS conversations
+                FROM users ORDER BY created_at DESC, id DESC"""
+        ).fetchall()
 
 
 @router.post("/users", status_code=201)
@@ -108,8 +137,46 @@ def create_user(body: UserIn, user: dict = admin_only):
     try:
         with get_conn() as conn:
             return conn.execute(
-                "INSERT INTO users (email, password_hash, role) VALUES (%s, %s, %s) RETURNING id, email, role",
+                f"INSERT INTO users (email, password_hash, role) VALUES (%s, %s, %s) RETURNING {USER_COLUMNS}",
                 (body.email.strip().lower(), hash_password(body.password), body.role),
             ).fetchone()
     except UniqueViolation:
         raise HTTPException(409, "Ya existe un usuario con ese correo")
+
+
+@router.patch("/users/{user_id}")
+def update_user(user_id: int, body: UserPatch, user: dict = admin_only):
+    # Un admin no puede quitarse a sí mismo el rol ni desactivarse: así siempre queda al menos un admin activo.
+    if user_id == user["id"] and (
+        (body.role is not None and body.role != "admin") or body.active is False
+    ):
+        raise HTTPException(400, "No puedes cambiar tu propio rol ni desactivar tu propia cuenta")
+    sets, params = [], []
+    if body.role is not None:
+        sets.append("role = %s")
+        params.append(body.role)
+    if body.active is not None:
+        sets.append("active = %s")
+        params.append(body.active)
+    if body.password is not None:
+        sets.append("password_hash = %s")
+        params.append(hash_password(body.password))
+    with get_conn() as conn:
+        row = conn.execute(
+            f"UPDATE users SET {', '.join(sets)} WHERE id = %s RETURNING {USER_COLUMNS}",
+            (*params, user_id),
+        ).fetchone()
+    if not row:
+        raise HTTPException(404, "Usuario no encontrado")
+    return row
+
+
+@router.delete("/users/{user_id}", status_code=204)
+def delete_user(user_id: int, user: dict = admin_only):
+    if user_id == user["id"]:
+        raise HTTPException(400, "No puedes eliminar tu propia cuenta")
+    with get_conn() as conn:
+        # Sus conversaciones se eliminan en cascada; los documentos que subió se conservan (uploaded_by -> NULL).
+        row = conn.execute("DELETE FROM users WHERE id = %s RETURNING id", (user_id,)).fetchone()
+    if not row:
+        raise HTTPException(404, "Usuario no encontrado")

@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from ..db import get_conn
 from ..deps import require_role
@@ -62,7 +62,8 @@ def chat(body: ChatIn, user: dict = any_user):
 def list_sessions(user: dict = any_user):
     with get_conn() as conn:
         return conn.execute(
-            "SELECT id, title, updated_at FROM chat_sessions WHERE user_id = %s ORDER BY updated_at DESC LIMIT 100",
+            "SELECT id, title, pinned, updated_at FROM chat_sessions WHERE user_id = %s "
+            "ORDER BY pinned DESC, updated_at DESC LIMIT 100",
             (user["id"],),
         ).fetchall()
 
@@ -84,3 +85,45 @@ def session_messages(session_id: int, user: dict = any_user):
 def delete_session(session_id: int, user: dict = any_user):
     with get_conn() as conn:
         conn.execute("DELETE FROM chat_sessions WHERE id = %s AND user_id = %s", (session_id, user["id"]))
+
+
+class SessionPatch(BaseModel):
+    title: str | None = Field(default=None, max_length=120)
+    pinned: bool | None = None
+
+    @field_validator("title")
+    @classmethod
+    def _strip_title(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        v = v.strip()
+        if not v:
+            raise ValueError("El título no puede estar vacío")
+        return v
+
+    @model_validator(mode="after")
+    def _not_empty(self):
+        if self.title is None and self.pinned is None:
+            raise ValueError("Indica al menos un campo: title o pinned")
+        return self
+
+
+@router.patch("/sessions/{session_id}")
+def update_session(session_id: int, body: SessionPatch, user: dict = any_user):
+    """Renombra y/o fija una conversación. No altera updated_at, así que no cambia su orden por fecha."""
+    sets, params = [], []
+    if body.title is not None:
+        sets.append("title = %s")
+        params.append(body.title)
+    if body.pinned is not None:
+        sets.append("pinned = %s")
+        params.append(body.pinned)
+    with get_conn() as conn:
+        row = conn.execute(
+            f"UPDATE chat_sessions SET {', '.join(sets)} WHERE id = %s AND user_id = %s "
+            "RETURNING id, title, pinned, updated_at",
+            (*params, session_id, user["id"]),
+        ).fetchone()
+    if not row:
+        raise HTTPException(404, "Sesión no encontrada")
+    return row
