@@ -1,10 +1,10 @@
 from fastapi import FastAPI
 
-from .routers import admin, auth, chat, topics
+from .routers import admin, auth, chat, quizzes, topics
 
 app = FastAPI(title="Tutor Socrático FP", docs_url="/api/docs", openapi_url="/api/openapi.json")
 
-for r in (auth.router, topics.router, chat.router, admin.router):
+for r in (auth.router, topics.router, chat.router, quizzes.router, admin.router):
     app.include_router(r, prefix="/api")
 
 

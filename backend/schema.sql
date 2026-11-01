@@ -60,3 +60,18 @@ CREATE TABLE IF NOT EXISTS chat_messages (
 
 CREATE INDEX IF NOT EXISTS chat_messages_session_idx
     ON chat_messages (session_id, id);
+
+CREATE TABLE IF NOT EXISTS quizzes (
+    id           SERIAL PRIMARY KEY,
+    user_id      INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    topic_id     INT REFERENCES topics(id) ON DELETE SET NULL,
+    topic_name   TEXT NOT NULL,
+    difficulty   TEXT NOT NULL CHECK (difficulty IN ('basic', 'intermediate', 'advanced')),
+    questions    JSONB NOT NULL,
+    answers      JSONB NOT NULL DEFAULT '{}',
+    score        INT,
+    created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+    completed_at TIMESTAMPTZ
+);
+
+CREATE INDEX IF NOT EXISTS quizzes_user_idx ON quizzes (user_id, created_at DESC);
