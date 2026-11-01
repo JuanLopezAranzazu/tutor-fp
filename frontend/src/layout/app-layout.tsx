@@ -20,13 +20,16 @@ const isMac =
 function PageTitle() {
   const sessionId = useMatch("/c/:sessionId")?.params.sessionId;
   const onAdmin = useMatch("/admin");
+  const onProfile = useMatch("/profile");
   const sessions = useSessions();
-  const title = onAdmin
-    ? "Administración"
-    : sessionId
-      ? (sessions.data?.find((s) => String(s.id) === sessionId)?.title ??
-        "Conversación")
-      : "Nueva conversación";
+  const title = onProfile
+    ? "Mi perfil"
+    : onAdmin
+      ? "Administración"
+      : sessionId
+        ? (sessions.data?.find((s) => String(s.id) === sessionId)?.title ??
+          "Conversación")
+        : "Nueva conversación";
   return <h1 className="truncate text-sm font-medium">{title}</h1>;
 }
 
@@ -46,7 +49,7 @@ export default function AppLayout() {
 
   return (
     <SidebarProvider className="h-svh">
-      <AppSidebar />
+      <AppSidebar onSearch={() => setPaletteOpen(true)} />
       <SidebarInset className="min-h-0 min-w-0 overflow-hidden">
         <header className="flex h-14 shrink-0 items-center gap-2 border-b px-3">
           <SidebarTrigger aria-label="Mostrar u ocultar el panel lateral" />

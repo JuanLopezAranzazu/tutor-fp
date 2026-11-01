@@ -10,6 +10,7 @@ import {
   PlusIcon,
   ShieldIcon,
   Trash2Icon,
+  UserIcon,
 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Link, NavLink, useMatch, useNavigate } from "react-router-dom";
@@ -65,10 +66,15 @@ import {
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { groupSessions } from "@/lib/dates";
+import { displayName, initials as getInitials } from "@/lib/user";
 import { keys, useSessions } from "@/lib/queries";
 import type { ChatSession } from "@/lib/types";
 
-export function AppSidebar() {
+const isMac =
+  typeof navigator !== "undefined" &&
+  /Mac|iPhone|iPad/.test(navigator.userAgent);
+
+export function AppSidebar({ onSearch }: { onSearch: () => void }) {
   const { user, role, logout } = useAuth();
   const { isMobile, setOpenMobile } = useSidebar();
   const navigate = useNavigate();
@@ -143,7 +149,7 @@ export function AppSidebar() {
       : []),
     ...groupSessions(sessions.data ?? []).map((g) => ({ ...g, pinned: false })),
   ];
-  const initials = (user?.email ?? "?").slice(0, 2).toUpperCase();
+  const initials = getInitials(user);
 
   return (
     <>
@@ -294,7 +300,7 @@ export function AppSidebar() {
                     </Avatar>
                     <div className="grid flex-1 text-left leading-tight">
                       <span className="truncate text-sm font-medium">
-                        {user?.email ?? "Cargando…"}
+                        {displayName(user) || "Cargando…"}
                       </span>
                       <span className="text-xs text-muted-foreground">
                         {role === "admin" ? "Docente" : "Estudiante"}
@@ -315,6 +321,14 @@ export function AppSidebar() {
                     </Badge>
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    onSelect={() => {
+                      closeMobile();
+                      navigate("/profile");
+                    }}
+                  >
+                    <UserIcon /> Mi perfil
+                  </DropdownMenuItem>
                   <DropdownMenuItem onSelect={logout}>
                     <LogOutIcon /> Cerrar sesión
                   </DropdownMenuItem>

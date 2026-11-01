@@ -7,6 +7,7 @@ import AppLayout from "@/layout/app-layout";
 import ChatPage from "@/features/chat/chat-page";
 import LoginPage from "@/features/auth/login-page";
 import RegisterPage from "@/features/auth/register-page";
+import ProfilePage from "@/features/profile/profile-page";
 import AdminPage from "@/features/admin/admin-page";
 
 function FullScreenStatus({ children }: { children: ReactNode }) {
@@ -84,6 +85,8 @@ export default function App() {
       >
         <Route index element={<ChatPage />} />
         <Route path="c/:sessionId" element={<ChatPage />} />
+        <Route path="profile" element={<ProfilePage />} />
+
         <Route
           path="admin"
           element={

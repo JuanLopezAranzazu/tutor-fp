@@ -3,7 +3,9 @@ export type Role = "student" | "admin"
 export interface User {
   id: number
   email: string
+  name?: string | null
   role: Role
+  created_at: string
 }
 
 export interface TokenPair {
@@ -50,6 +52,5 @@ export interface DocumentRow {
 
 export interface AdminUser extends User {
   active: boolean
-  created_at: string
   conversations: number
 }

@@ -134,6 +134,17 @@ export const api = {
       auth: false,
     }),
   me: () => request<User>("/me"),
+  updateProfile: (patch: { name?: string; email?: string; newPassword?: string; currentPassword?: string }) =>
+    request<User>("/me", {
+      method: "PATCH",
+      json: {
+        name: patch.name,
+        email: patch.email,
+        new_password: patch.newPassword,
+        current_password: patch.currentPassword,
+      },
+    }),
+  deleteAccount: (password: string) => request<void>("/me/delete", { method: "POST", json: { password } }),
 
   topics: () => request<Topic[]>("/topics"),
   createTopic: (name: string, description?: string) =>
