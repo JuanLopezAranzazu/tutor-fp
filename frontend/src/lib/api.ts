@@ -4,6 +4,10 @@ import type {
   ChatResponse,
   ChatSession,
   AdminUser,
+  AnswerResponse,
+  Difficulty,
+  Quiz,
+  QuizSummary,
   DocumentRow,
   Role,
   TokenPair,
@@ -163,6 +167,14 @@ export const api = {
       method: "POST",
       json: { message, session_id: sessionId, topic_id: topicId },
     }),
+
+  quizzes: () => request<QuizSummary[]>("/quizzes"),
+  quiz: (id: number) => request<Quiz>(`/quizzes/${id}`),
+  createQuiz: (p: { topicId: number | null; count: number; difficulty: Difficulty }) =>
+    request<Quiz>("/quizzes", { method: "POST", json: { topic_id: p.topicId, count: p.count, difficulty: p.difficulty } }),
+  answerQuiz: (id: number, question: number, selected: number) =>
+    request<AnswerResponse>(`/quizzes/${id}/answer`, { method: "POST", json: { question, selected } }),
+  deleteQuiz: (id: number) => request<void>(`/quizzes/${id}`, { method: "DELETE" }),
 
   documents: () => request<DocumentRow[]>("/admin/documents"),
   uploadDocument: (

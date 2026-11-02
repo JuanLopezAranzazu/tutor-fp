@@ -7,6 +7,8 @@ import AppLayout from "@/layout/app-layout";
 import ChatPage from "@/features/chat/chat-page";
 import LoginPage from "@/features/auth/login-page";
 import RegisterPage from "@/features/auth/register-page";
+import QuizPage from "@/features/quiz/quiz-page";
+import QuizSession from "@/features/quiz/quiz-session";
 import ProfilePage from "@/features/profile/profile-page";
 import AdminPage from "@/features/admin/admin-page";
 
@@ -85,8 +87,9 @@ export default function App() {
       >
         <Route index element={<ChatPage />} />
         <Route path="c/:sessionId" element={<ChatPage />} />
+        <Route path="quiz" element={<QuizPage />} />
+        <Route path="quiz/:quizId" element={<QuizSession />} />
         <Route path="profile" element={<ProfilePage />} />
-
         <Route
           path="admin"
           element={

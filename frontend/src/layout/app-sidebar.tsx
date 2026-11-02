@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   ChevronsUpDownIcon,
+  ClipboardCheckIcon,
   LogOutIcon,
   MessageSquareIcon,
   MoreHorizontalIcon,
@@ -70,16 +71,13 @@ import { displayName, initials as getInitials } from "@/lib/user";
 import { keys, useSessions } from "@/lib/queries";
 import type { ChatSession } from "@/lib/types";
 
-const isMac =
-  typeof navigator !== "undefined" &&
-  /Mac|iPhone|iPad/.test(navigator.userAgent);
-
-export function AppSidebar({ onSearch }: { onSearch: () => void }) {
+export function AppSidebar() {
   const { user, role, logout } = useAuth();
   const { isMobile, setOpenMobile } = useSidebar();
   const navigate = useNavigate();
   const qc = useQueryClient();
   const activeId = useMatch("/c/:sessionId")?.params.sessionId;
+  const onQuiz = !!useMatch("/quiz/*");
   const sessions = useSessions();
   const [toDelete, setToDelete] = useState<ChatSession | null>(null);
   const [toRename, setToRename] = useState<ChatSession | null>(null);
@@ -171,6 +169,13 @@ export function AppSidebar({ onSearch }: { onSearch: () => void }) {
               >
                 <Link to="/" onClick={closeMobile}>
                   <PlusIcon /> Nueva conversación
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+            <SidebarMenuItem>
+              <SidebarMenuButton asChild isActive={onQuiz} tooltip="Quiz">
+                <Link to="/quiz" onClick={closeMobile}>
+                  <ClipboardCheckIcon /> Quiz
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>

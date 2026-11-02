@@ -1,13 +1,17 @@
 import {
+  ClipboardCheckIcon,
   LogOutIcon,
   MessageSquareIcon,
   MonitorIcon,
   MoonIcon,
+  PinIcon,
   PlusIcon,
   ShieldIcon,
   SunIcon,
+  UserIcon,
 } from "lucide-react";
 import { useTheme } from "next-themes";
+import { type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   CommandDialog,
@@ -21,6 +25,14 @@ import {
 import { useAuth } from "@/lib/auth";
 import { useSessions } from "@/lib/queries";
 
+interface Action {
+  id: string;
+  label: string;
+  icon: ReactNode;
+  run: () => void;
+  adminOnly?: boolean;
+}
+
 export function CommandPalette({
   open,
   onOpenChange,
@@ -33,10 +45,26 @@ export function CommandPalette({
   const { setTheme } = useTheme();
   const sessions = useSessions();
 
-  const run = (fn: () => void) => () => {
+  const go = (path: string) => () => {
+    onOpenChange(false);
+    navigate(path);
+  };
+  const done = (fn: () => void) => () => {
     onOpenChange(false);
     fn();
   };
+
+  const actions: Action[] = [
+    { id: "new", label: "Nueva conversación", icon: <PlusIcon />, run: go("/") },
+    { id: "quiz", label: "Hacer un quiz", icon: <ClipboardCheckIcon />, run: go("/quiz") },
+    { id: "profile", label: "Mi perfil", icon: <UserIcon />, run: go("/perfil") },
+    { id: "admin", label: "Ir a administración", icon: <ShieldIcon />, run: go("/admin"), adminOnly: true },
+    { id: "light", label: "Tema claro", icon: <SunIcon />, run: done(() => setTheme("light")) },
+    { id: "dark", label: "Tema oscuro", icon: <MoonIcon />, run: done(() => setTheme("dark")) },
+    { id: "system", label: "Tema del sistema", icon: <MonitorIcon />, run: done(() => setTheme("system")) },
+    { id: "logout", label: "Cerrar sesión", icon: <LogOutIcon />, run: done(logout) },
+  ];
+  const shownActions = actions.filter((a) => !a.adminOnly || role === "admin");
 
   return (
     <CommandDialog
@@ -49,26 +77,12 @@ export function CommandPalette({
       <CommandList>
         <CommandEmpty>No hay resultados.</CommandEmpty>
         <CommandGroup heading="Acciones">
-          <CommandItem onSelect={run(() => navigate("/"))}>
-            <PlusIcon /> Nueva conversación
-          </CommandItem>
-          {role === "admin" && (
-            <CommandItem onSelect={run(() => navigate("/admin"))}>
-              <ShieldIcon /> Ir a administración
+          {shownActions.map((a) => (
+            <CommandItem key={a.id} onSelect={a.run}>
+              {a.icon}
+              <span>{a.label}</span>
             </CommandItem>
-          )}
-          <CommandItem onSelect={run(() => setTheme("light"))}>
-            <SunIcon /> Tema claro
-          </CommandItem>
-          <CommandItem onSelect={run(() => setTheme("dark"))}>
-            <MoonIcon /> Tema oscuro
-          </CommandItem>
-          <CommandItem onSelect={run(() => setTheme("system"))}>
-            <MonitorIcon /> Tema del sistema
-          </CommandItem>
-          <CommandItem onSelect={run(logout)}>
-            <LogOutIcon /> Cerrar sesión
-          </CommandItem>
+          ))}
         </CommandGroup>
         {sessions.data && sessions.data.length > 0 && (
           <>
@@ -78,10 +92,11 @@ export function CommandPalette({
                 <CommandItem
                   key={s.id}
                   value={`${s.title} ${s.id}`}
-                  onSelect={run(() => navigate(`/c/${s.id}`))}
+                  onSelect={go(`/c/${s.id}`)}
                 >
                   <MessageSquareIcon />
                   <span className="truncate">{s.title}</span>
+                  {s.pinned && <PinIcon className="ml-auto text-muted-foreground" aria-label="Fijada" />}
                 </CommandItem>
               ))}
             </CommandGroup>

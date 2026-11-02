@@ -7,6 +7,8 @@ export const keys = {
   topics: ["topics"] as const,
   documents: ["documents"] as const,
   users: ["users"] as const,
+  quizzes: ["quizzes"] as const,
+  quiz: (id: number) => ["quiz", id] as const,
 }
 
 export const useSessions = () => useQuery({ queryKey: keys.sessions, queryFn: api.sessions })
@@ -17,6 +19,8 @@ export const useTopics = () =>
 export const useDocuments = () => useQuery({ queryKey: keys.documents, queryFn: api.documents })
 
 export const useUsers = () => useQuery({ queryKey: keys.users, queryFn: api.users })
+
+export const useQuizzes = () => useQuery({ queryKey: keys.quizzes, queryFn: api.quizzes })
 
 /** Staleness infinito: las fuentes de cada respuesta solo existen en caché, no las refrescamos. */
 export const useMessages = (sessionId: number | null) =>

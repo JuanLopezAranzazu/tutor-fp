@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -32,6 +32,7 @@ export default function ChatPage() {
   const parsed = params.sessionId ? Number(params.sessionId) : null;
   const sessionId = parsed !== null && Number.isInteger(parsed) ? parsed : null;
   const navigate = useNavigate();
+  const location = useLocation();
   const qc = useQueryClient();
 
   const messages = useMessages(sessionId);
@@ -103,6 +104,15 @@ export default function ChatPage() {
   useEffect(() => {
     inputRef.current?.focus();
   }, [sessionId]);
+
+  // Otras pantallas (p. ej. el quiz) pueden abrir el chat con un mensaje ya escrito.
+  useEffect(() => {
+    const incoming = (location.state as { draft?: string } | null)?.draft;
+    if (!incoming) return;
+    setDraft(incoming);
+    navigate(location.pathname, { replace: true, state: null });
+    inputRef.current?.focus();
+  }, [location, navigate]);
 
   const submit = () => {
     const message = draft.trim();
