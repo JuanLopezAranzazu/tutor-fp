@@ -5,7 +5,7 @@ import {
   PencilIcon,
   Trash2Icon,
 } from "lucide-react";
-import { useRef, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import {
   DropdownMenu,
@@ -56,6 +56,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { api } from "@/lib/api";
+import { FileDropzone } from "./file-dropzone";
 import { keys, useDocuments, useTopics } from "@/lib/queries";
 import type { DocumentRow } from "@/lib/types";
 
@@ -65,7 +66,6 @@ const EXTS = ["pdf", "md", "txt"];
 function UploadDialog() {
   const qc = useQueryClient();
   const topics = useTopics();
-  const fileRef = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState("");
   const [topicId, setTopicId] = useState("");
@@ -96,8 +96,7 @@ function UploadDialog() {
     onError: (e) => toast.error(e.message),
   });
 
-  const pick = (f: File | undefined) => {
-    if (!f) return;
+  const pick = (f: File) => {
     const ext = f.name.split(".").pop()?.toLowerCase() ?? "";
     if (!EXTS.includes(ext))
       return setFileError("Solo se aceptan archivos PDF, MD o TXT.");
@@ -134,32 +133,26 @@ function UploadDialog() {
           <DialogHeader>
             <DialogTitle>Subir documento</DialogTitle>
             <DialogDescription>
-              El tutor usará este material para responder. PDF, MD o TXT de
-              hasta 4 MB.
+              El tutor utilizará este material como referencia para responder
+              tus preguntas.
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-2">
-            <Label htmlFor="doc-file">Archivo</Label>
-            <Input
-              id="doc-file"
-              ref={fileRef}
-              type="file"
-              accept=".pdf,.md,.txt"
-              onChange={(e) => pick(e.target.files?.[0])}
-              aria-invalid={!!fileError}
-              aria-describedby={fileError ? "doc-file-error" : undefined}
+            <p className="text-sm leading-none font-medium">Archivo</p>
+            <FileDropzone
+              file={file}
+              extensions={EXTS}
+              hint="PDF, MD o TXT, hasta 4 MB."
               disabled={upload.isPending}
+              error={fileError}
+              onSelect={pick}
+              onClear={() => {
+                setFile(null);
+                setFileError(null);
+              }}
+              onError={setFileError}
             />
-            {fileError && (
-              <p
-                id="doc-file-error"
-                role="alert"
-                className="text-sm text-destructive"
-              >
-                {fileError}
-              </p>
-            )}
           </div>
 
           <div className="space-y-2">
