@@ -55,6 +55,7 @@ CREATE TABLE IF NOT EXISTS chat_messages (
     session_id INT NOT NULL REFERENCES chat_sessions(id) ON DELETE CASCADE,
     sender     TEXT NOT NULL CHECK (sender IN ('user', 'assistant')),
     content    TEXT NOT NULL,
+    sources    JSONB NOT NULL DEFAULT '[]',
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 

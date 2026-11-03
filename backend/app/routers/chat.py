@@ -1,4 +1,6 @@
-from fastapi import APIRouter, Depends, HTTPException
+import json
+
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 from ..db import get_conn
@@ -36,6 +38,8 @@ def chat(body: ChatIn, user: dict = any_user):
     chunks = retrieve(body.message, body.topic_id)
     reply = tutor_reply(body.message, history, chunks)
 
+    sources = sorted({c["title"] for c in chunks})
+
     # Se guardan ambos mensajes juntos para no dejar turnos de usuario huérfanos.
     with get_conn() as conn:
         session_id = body.session_id
@@ -49,12 +53,11 @@ def chat(body: ChatIn, user: dict = any_user):
             (session_id, body.message),
         )
         conn.execute(
-            "INSERT INTO chat_messages (session_id, sender, content) VALUES (%s, 'assistant', %s)",
-            (session_id, reply),
+            "INSERT INTO chat_messages (session_id, sender, content, sources) VALUES (%s, 'assistant', %s, %s::jsonb)",
+            (session_id, reply, json.dumps(sources, ensure_ascii=False)),
         )
         conn.execute("UPDATE chat_sessions SET updated_at = now() WHERE id = %s", (session_id,))
 
-    sources = sorted({c["title"] for c in chunks})
     return {"session_id": session_id, "reply": reply, "sources": sources}
 
 
@@ -76,7 +79,7 @@ def session_messages(session_id: int, user: dict = any_user):
         ).fetchone():
             raise HTTPException(404, "Sesión no encontrada")
         return conn.execute(
-            "SELECT id, sender, content, created_at FROM chat_messages WHERE session_id = %s ORDER BY id",
+            "SELECT id, sender, content, sources, created_at FROM chat_messages WHERE session_id = %s ORDER BY id",
             (session_id,),
         ).fetchall()
 
