@@ -11,6 +11,7 @@ import QuizPage from "@/features/quiz/quiz-page";
 import QuizSession from "@/features/quiz/quiz-session";
 import ProfilePage from "@/features/profile/profile-page";
 import AdminPage from "@/features/admin/admin-page";
+import StatsPage from "@/features/stats/stats-page";
 
 function FullScreenStatus({ children }: { children: ReactNode }) {
   return (
@@ -89,6 +90,7 @@ export default function App() {
         <Route path="c/:sessionId" element={<ChatPage />} />
         <Route path="quiz" element={<QuizPage />} />
         <Route path="quiz/:quizId" element={<QuizSession />} />
+        <Route path="stats" element={<StatsPage />} />
         <Route path="profile" element={<ProfilePage />} />
         <Route
           path="admin"

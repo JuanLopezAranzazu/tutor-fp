@@ -29,8 +29,9 @@ const isMac =
 function PageTitle() {
   const sessionId = useMatch("/c/:sessionId")?.params.sessionId;
   const onAdmin = useMatch("/admin");
-  const onProfile = useMatch("/profile");
+  const onProfile = useMatch("/perfil");
   const onQuiz = useMatch("/quiz/*");
+  const onStats = useMatch("/estadisticas");
   const sessions = useSessions();
   const actions = useSessionActions();
   const session = sessionId
@@ -72,11 +73,13 @@ function PageTitle() {
     ? "Mi perfil"
     : onQuiz
       ? "Quiz"
-      : onAdmin
-        ? "Administración"
-        : sessionId
-          ? "Conversación"
-          : "Nueva conversación";
+      : onStats
+        ? "Estadísticas"
+        : onAdmin
+          ? "Administración"
+          : sessionId
+            ? "Conversación"
+            : "Nueva conversación";
   return <h1 className="truncate text-sm font-medium">{title}</h1>;
 }
 
@@ -95,16 +98,18 @@ export default function AppLayout() {
   }, []);
 
   return (
-    <SidebarProvider className="h-svh">
+    <SidebarProvider className="h-svh w-full min-w-0 overflow-hidden">
       <AppSidebar />
-      <SidebarInset className="min-h-0 min-w-0 overflow-hidden">
-        <header className="flex h-14 shrink-0 items-center gap-2 border-b px-3">
+      <SidebarInset className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+        <header className="flex h-14 w-full min-w-0 shrink-0 items-center gap-2 overflow-hidden border-b px-3">
           <SidebarTrigger aria-label="Mostrar u ocultar el panel lateral" />
           <Separator
             orientation="vertical"
             className="mr-1 data-[orientation=vertical]:h-4"
           />
-          <PageTitle />
+          <div className="min-w-0 flex-1 overflow-hidden">
+            <PageTitle />
+          </div>
           <div className="ml-auto flex items-center gap-1">
             <Button
               variant="outline"

@@ -47,7 +47,7 @@ function CodeBlock({ code, lang }: { code: string; lang?: string }) {
   }
 
   return (
-    <figure className="not-prose overflow-hidden rounded-lg border bg-muted/40">
+    <figure className="max-w-full min-w-0 overflow-hidden rounded-lg border bg-muted/40">
       <figcaption className="flex items-center justify-between border-b bg-muted/60 py-1 pr-1 pl-3">
         <span className="font-mono text-xs text-muted-foreground">{normalizeLang(lang) || "texto"}</span>
         <Button variant="ghost" size="sm" className="h-7 gap-1.5 px-2 text-xs" onClick={onCopy}>
@@ -65,7 +65,7 @@ function CodeBlock({ code, lang }: { code: string; lang?: string }) {
             <Skeleton className="h-3.5 w-1/2" />
           </div>
         ) : (
-          <pre className="m-0 p-4 font-mono text-[0.8125rem] leading-6">
+          <pre className="m-0 w-max min-w-full p-4 font-mono text-[0.8125rem] leading-6">
             <code>{code}</code>
           </pre>
         )}

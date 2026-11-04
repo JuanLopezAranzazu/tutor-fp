@@ -6,7 +6,7 @@ import {
   Trash2Icon,
 } from "lucide-react";
 import { useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { toast } from "sonner";
 import {
   AlertDialog,
@@ -56,7 +56,9 @@ const ALL = "all";
 function NewQuizCard() {
   const topics = useTopics();
   const create = useCreateQuiz();
-  const [topic, setTopic] = useState(ALL);
+  const preselected = (useLocation().state as { topicId?: number } | null)
+    ?.topicId;
+  const [topic, setTopic] = useState(preselected ? String(preselected) : ALL);
   const [count, setCount] = useState("5");
   const [difficulty, setDifficulty] = useState<Difficulty>("intermediate");
 

@@ -1,4 +1,5 @@
 import {
+  BarChart3Icon,
   ChevronsUpDownIcon,
   ClipboardCheckIcon,
   LogOutIcon,
@@ -52,6 +53,7 @@ export function AppSidebar() {
   const navigate = useNavigate();
   const activeId = useMatch("/c/:sessionId")?.params.sessionId;
   const onQuiz = !!useMatch("/quiz/*");
+  const onStats = !!useMatch("/stats");
   const sessions = useSessions();
   const actions = useSessionActions();
 
@@ -92,6 +94,17 @@ export function AppSidebar() {
               <SidebarMenuButton asChild isActive={onQuiz} tooltip="Quiz">
                 <Link to="/quiz" onClick={closeMobile}>
                   <ClipboardCheckIcon /> Quiz
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                asChild
+                isActive={onStats}
+                tooltip="Estadísticas"
+              >
+                <Link to="/stats" onClick={closeMobile}>
+                  <BarChart3Icon /> Estadísticas
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>

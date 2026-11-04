@@ -4,6 +4,8 @@ import type {
   ChatResponse,
   ChatSession,
   AdminUser,
+  CourseStats,
+  MyStats,
   AnswerResponse,
   Difficulty,
   Quiz,
@@ -16,6 +18,9 @@ import type {
 } from "./types"
 
 const BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? "/api"
+
+/** Zona horaria del navegador: el servidor agrupa la actividad por día según ella. */
+const TZ = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"
 
 export class ApiError extends Error {
   status: number
@@ -167,6 +172,9 @@ export const api = {
       method: "POST",
       json: { message, session_id: sessionId, topic_id: topicId },
     }),
+
+  myStats: () => request<MyStats>(`/stats/me?tz=${encodeURIComponent(TZ)}`),
+  courseStats: () => request<CourseStats>(`/admin/stats?tz=${encodeURIComponent(TZ)}`),
 
   quizzes: () => request<QuizSummary[]>("/quizzes"),
   quiz: (id: number) => request<Quiz>(`/quizzes/${id}`),

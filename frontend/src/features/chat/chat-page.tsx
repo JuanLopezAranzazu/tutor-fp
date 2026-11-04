@@ -138,7 +138,7 @@ export default function ChatPage() {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="min-h-0 flex-1">
-        <ScrollArea className="h-full">
+        <ScrollArea className="h-full [&>[data-slot=scroll-area-viewport]>div]:block!">
           {showEmpty ? (
             <EmptyState
               onPick={(t) => {

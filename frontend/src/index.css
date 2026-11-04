@@ -26,6 +26,7 @@
   --border: oklch(0.9 0.01 257);
   --input: oklch(0.88 0.012 257);
   --ring: oklch(0.55 0.15 268);
+  --success: oklch(0.52 0.13 155);
   --highlight: oklch(0.93 0.12 95);
   --highlight-foreground: oklch(0.35 0.08 80);
   --highlight-bar: oklch(0.8 0.16 85);
@@ -58,6 +59,7 @@
   --border: oklch(1 0 0 / 11%);
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.65 0.13 272);
+  --success: oklch(0.76 0.14 155);
   --highlight: oklch(0.34 0.07 90);
   --highlight-foreground: oklch(0.93 0.09 95);
   --highlight-bar: oklch(0.8 0.15 88);
@@ -96,6 +98,7 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-success: var(--success);
   --color-highlight: var(--highlight);
   --color-highlight-foreground: var(--highlight-foreground);
   --color-highlight-bar: var(--highlight-bar);
@@ -131,15 +134,11 @@
       scroll-behavior: auto !important;
     }
   }
-  button:not(:disabled),
-  [role="button"]:not(:disabled) {
-    cursor: pointer;
-  }
 }
 
 @layer components {
   .md {
-    @apply text-[0.9375rem] leading-7 break-words;
+    @apply min-w-0 max-w-full text-[0.9375rem] leading-7 break-words;
   }
   .md > * + * {
     @apply mt-3;
@@ -180,6 +179,6 @@
   }
   .shiki {
     background: transparent !important;
-    @apply m-0 p-4 text-[0.8125rem] leading-6 font-mono;
+    @apply m-0 w-max min-w-full p-4 text-[0.8125rem] leading-6 font-mono;
   }
 }

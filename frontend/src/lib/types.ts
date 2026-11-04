@@ -95,3 +95,27 @@ export interface AnswerResponse {
   score: number | null
   total: number
 }
+
+export interface MyStats {
+  totals: {
+    conversations: number
+    questions: number
+    quizzes_started: number
+    quizzes_completed: number
+    avg_quiz_pct: number | null
+    active_days: number
+    streak: number
+  }
+  activity: { day: string; messages: number; quizzes: number }[]
+  quiz_by_topic: { topic: string; topic_id: number | null; attempts: number; avg_pct: number; best_pct: number }[]
+  quiz_trend: { id: number; day: string; topic: string; pct: number }[]
+}
+
+export interface CourseStats {
+  users: { total: number; active: number; admins: number; new_30d: number }
+  usage: { conversations: number; questions: number; questions_7d: number; active_users_7d: number }
+  activity: { day: string; messages: number; users: number }[]
+  quizzes: { started: number; completed: number; avg_pct: number | null }
+  topics: { id: number; name: string; documents: number; chunks: number; quiz_attempts: number; avg_pct: number | null }[]
+  top_sources: { title: string; citations: number }[]
+}

@@ -7,6 +7,8 @@ export const keys = {
   topics: ["topics"] as const,
   documents: ["documents"] as const,
   users: ["users"] as const,
+  myStats: ["stats", "me"] as const,
+  courseStats: ["stats", "course"] as const,
   quizzes: ["quizzes"] as const,
   quiz: (id: number) => ["quiz", id] as const,
 }
@@ -20,9 +22,13 @@ export const useDocuments = () => useQuery({ queryKey: keys.documents, queryFn: 
 
 export const useUsers = () => useQuery({ queryKey: keys.users, queryFn: api.users })
 
+export const useMyStats = () => useQuery({ queryKey: keys.myStats, queryFn: api.myStats, staleTime: 60_000 })
+export const useCourseStats = (enabled: boolean) =>
+  useQuery({ queryKey: keys.courseStats, queryFn: api.courseStats, staleTime: 60_000, enabled })
+
 export const useQuizzes = () => useQuery({ queryKey: keys.quizzes, queryFn: api.quizzes })
 
-/** Staleness infinito: las fuentes de cada respuesta solo existen en caché, no las refrescamos. */
+/** Staleness infinito: los mensajes nuevos se añaden a la caché al enviar, sin volver a pedir el historial. */
 export const useMessages = (sessionId: number | null) =>
   useQuery({
     queryKey: keys.messages(sessionId ?? 0),

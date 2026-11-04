@@ -1,4 +1,5 @@
 import {
+  BarChart3Icon,
   ClipboardCheckIcon,
   LogOutIcon,
   MessageSquareIcon,
@@ -57,7 +58,8 @@ export function CommandPalette({
   const actions: Action[] = [
     { id: "new", label: "Nueva conversación", icon: <PlusIcon />, run: go("/") },
     { id: "quiz", label: "Hacer un quiz", icon: <ClipboardCheckIcon />, run: go("/quiz") },
-    { id: "profile", label: "Mi perfil", icon: <UserIcon />, run: go("/perfil") },
+    { id: "stats", label: "Ver estadísticas", icon: <BarChart3Icon />, run: go("/stats") },
+    { id: "profile", label: "Mi perfil", icon: <UserIcon />, run: go("/profile") },
     { id: "admin", label: "Ir a administración", icon: <ShieldIcon />, run: go("/admin"), adminOnly: true },
     { id: "light", label: "Tema claro", icon: <SunIcon />, run: done(() => setTheme("light")) },
     { id: "dark", label: "Tema oscuro", icon: <MoonIcon />, run: done(() => setTheme("dark")) },
