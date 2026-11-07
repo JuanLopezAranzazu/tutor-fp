@@ -1,6 +1,7 @@
 import {
   BarChart3Icon,
   ChevronsUpDownIcon,
+  CircleHelpIcon,
   ClipboardCheckIcon,
   LogOutIcon,
   MessageSquareIcon,
@@ -202,6 +203,13 @@ export function AppSidebar() {
               </SidebarMenuItem>
             </SidebarMenu>
           )}
+          <SidebarMenuItem>
+            <SidebarMenuButton asChild tooltip="Ayuda">
+              <NavLink to="/help" onClick={closeMobile}>
+                <CircleHelpIcon /> Ayuda
+              </NavLink>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
           <SidebarMenu>
             <SidebarMenuItem>
               <DropdownMenu>

@@ -1,5 +1,6 @@
 import {
   BarChart3Icon,
+  CircleHelpIcon,
   ClipboardCheckIcon,
   LogOutIcon,
   MessageSquareIcon,
@@ -59,6 +60,7 @@ export function CommandPalette({
     { id: "new", label: "Nueva conversación", icon: <PlusIcon />, run: go("/") },
     { id: "quiz", label: "Hacer un quiz", icon: <ClipboardCheckIcon />, run: go("/quiz") },
     { id: "stats", label: "Ver estadísticas", icon: <BarChart3Icon />, run: go("/stats") },
+    { id: "help", label: "Abrir la ayuda", icon: <CircleHelpIcon />, run: go("/help") },
     { id: "profile", label: "Mi perfil", icon: <UserIcon />, run: go("/profile") },
     { id: "admin", label: "Ir a administración", icon: <ShieldIcon />, run: go("/admin"), adminOnly: true },
     { id: "light", label: "Tema claro", icon: <SunIcon />, run: done(() => setTheme("light")) },

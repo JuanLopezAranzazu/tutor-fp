@@ -29,9 +29,10 @@ const isMac =
 function PageTitle() {
   const sessionId = useMatch("/c/:sessionId")?.params.sessionId;
   const onAdmin = useMatch("/admin");
-  const onProfile = useMatch("/perfil");
+  const onProfile = useMatch("/profile");
   const onQuiz = useMatch("/quiz/*");
-  const onStats = useMatch("/estadisticas");
+  const onStats = useMatch("/stats");
+  const onHelp = useMatch("/help");
   const sessions = useSessions();
   const actions = useSessionActions();
   const session = sessionId
@@ -69,17 +70,18 @@ function PageTitle() {
     );
   }
 
-  const title = onProfile
-    ? "Mi perfil"
-    : onQuiz
-      ? "Quiz"
-      : onStats
-        ? "Estadísticas"
-        : onAdmin
-          ? "Administración"
-          : sessionId
-            ? "Conversación"
-            : "Nueva conversación";
+  const title =
+    (
+      [
+        [onProfile, "Mi perfil"],
+        [onQuiz, "Quiz"],
+        [onHelp, "Ayuda"],
+        [onStats, "Estadísticas"],
+        [onAdmin, "Administración"],
+        [!!sessionId, "Conversación"],
+      ] as const
+    ).find(([condition]) => condition)?.[1] ?? "Nueva conversación";
+
   return <h1 className="truncate text-sm font-medium">{title}</h1>;
 }
 
