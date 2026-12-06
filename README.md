@@ -15,12 +15,13 @@ Este repositorio contiene el código del proyecto:
 ## Contenido
 
 1. [Funcionalidades](#1-funcionalidades)
-2. [Arquitectura](#2-arquitectura)
-3. [Funcionamiento del tutor](#3-funcionamiento-del-tutor)
-4. [Modelo de datos](#4-modelo-de-datos)
-5. [Tecnologías](#5-tecnologías)
-6. [Configuración y ejecución local](#6-configuración-y-ejecución-local)
-7. [Despliegue en AWS](#7-despliegue-en-aws)
+2. [Capturas de pantalla](#2-capturas-de-pantalla)
+3. [Arquitectura](#3-arquitectura)
+4. [Funcionamiento del tutor](#4-funcionamiento-del-tutor)
+5. [Modelo de datos](#5-modelo-de-datos)
+6. [Tecnologías](#6-tecnologías)
+7. [Configuración y ejecución local](#7-configuración-y-ejecución-local)
+8. [Despliegue en AWS](#8-despliegue-en-aws)
 
 ---
 
@@ -46,7 +47,37 @@ Este repositorio contiene el código del proyecto:
 
 ---
 
-## 2. Arquitectura
+## 2. Capturas de pantalla
+
+A continuación, se presentan algunas de las interfaces principales de Tutor FP, organizadas según los roles y funcionalidades disponibles en la plataforma.
+
+### Interfaz del estudiante
+
+La interfaz del estudiante permite interactuar con el tutor de inteligencia artificial, realizar quizzes de práctica y consultar el progreso personal.
+
+| Asistente de inteligencia artificial | Módulo de quizzes |
+|:---:|:---:|
+| ![Asistente de IA](docs/screenshots/conversacion_ejemplo.png) | ![Quizzes](docs/screenshots/quizzes.png) |
+
+| Resultados de quizzes | Estadísticas personales |
+|:---:|:---:|
+| ![Resultados](docs/screenshots/resultado_quiz.png) | ![Estadísticas personales](docs/screenshots/estadisticas_personales.png) |
+
+### Panel de administración
+
+El panel de administración permite gestionar los documentos y temas del curso, administrar los usuarios y consultar estadísticas generales de la plataforma.
+
+| Gestión de documentos | Gestión de temas |
+|:---:|:---:|
+| ![Gestión de documentos](docs/screenshots/gestion_documentos.png) | ![Gestión de temas](docs/screenshots/gestion_temas.png) |
+
+| Gestión de usuarios | Estadísticas del curso |
+|:---:|:---:|
+| ![Gestión de usuarios](docs/screenshots/gestion_usuarios.png) | ![Estadísticas del curso](docs/screenshots/estadisticas_curso.png) |
+
+---
+
+## 3. Arquitectura
 
 El sistema utiliza una arquitectura serverless desplegada en AWS. Amazon CloudFront funciona como punto de entrada para distribuir el frontend y dirigir las solicitudes de la API hacia el backend.
 
@@ -94,11 +125,11 @@ La base de datos PostgreSQL se encuentra alojada en Neon y se conecta al backend
 
 ---
 
-## 3. Funcionamiento del tutor
+## 4. Funcionamiento del tutor
 
 El tutor utiliza una arquitectura RAG para consultar el material académico antes de generar una respuesta.
 
-### 3.1. Ingesta del material académico
+### 4.1. Ingesta del material académico
 
 Cuando el docente carga un documento:
 
@@ -108,7 +139,7 @@ Cuando el docente carga un documento:
 4. Cada fragmento se transforma en un embedding mediante Amazon Titan Text Embeddings V2.
 5. Los fragmentos y sus representaciones vectoriales se almacenan en PostgreSQL mediante pgvector.
 
-### 3.2. Recuperación y generación de respuestas
+### 4.2. Recuperación y generación de respuestas
 
 Cuando el estudiante realiza una consulta:
 
@@ -137,7 +168,7 @@ sequenceDiagram
     API-->>E: Respuesta y fuentes
 ```
 
-### 3.3. Enfoque socrático
+### 4.3. Enfoque socrático
 
 El tutor está diseñado para orientar el razonamiento del estudiante mediante las siguientes reglas:
 
@@ -149,7 +180,7 @@ El tutor está diseñado para orientar el razonamiento del estudiante mediante l
 - Utilizar el material académico recuperado como contexto para sus respuestas.
 - Finalizar las respuestas con una pregunta que permita verificar la comprensión del estudiante.
 
-### 3.4. Módulo de quizzes
+### 4.4. Módulo de quizzes
 
 El sistema incorpora un módulo independiente del tutor conversacional para reforzar el aprendizaje.
 
@@ -165,7 +196,7 @@ Su funcionamiento general es el siguiente:
 
 ---
 
-## 4. Modelo de datos
+## 5. Modelo de datos
 
 El sistema utiliza PostgreSQL como base de datos y la extensión pgvector para almacenar y consultar los embeddings del material académico.
 
@@ -271,7 +302,7 @@ erDiagram
 
 ---
 
-## 5. Tecnologías
+## 6. Tecnologías
 
 ### Backend
 
@@ -319,7 +350,7 @@ erDiagram
 
 ---
 
-## 6. Configuración y ejecución local
+## 7. Configuración y ejecución local
 
 ### Requisitos previos
 
@@ -329,7 +360,7 @@ erDiagram
 - Una base de datos PostgreSQL en Neon con pgvector.
 - Una cuenta de AWS con permisos para acceder a S3 y Amazon Bedrock.
 
-### 6.1. Configuración de la base de datos
+### 7.1. Configuración de la base de datos
 
 Configurar la variable `DATABASE_URL` con la cadena de conexión de Neon.
 
@@ -352,7 +383,7 @@ python scripts/init_db.py
 
 El script aplica el esquema de la base de datos y permite crear el usuario administrador inicial.
 
-### 6.2. Configuración del backend
+### 7.2. Configuración del backend
 
 Configurar las variables de entorno necesarias:
 
@@ -378,7 +409,7 @@ Documentación interactiva de la API:
 
 El backend necesita credenciales de AWS con permisos para acceder a los recursos de S3 y Amazon Bedrock. Los modelos deben estar habilitados en la región configurada.
 
-### 6.3. Configuración del frontend
+### 7.3. Configuración del frontend
 
 Desde el directorio del frontend:
 
@@ -401,7 +432,7 @@ pnpm build
 
 ---
 
-## 7. Despliegue en AWS
+## 8. Despliegue en AWS
 
 La infraestructura se define mediante AWS CDK utilizando Python.
 
